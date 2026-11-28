@@ -35,9 +35,23 @@ pub fn top_words(text: &str, n: usize) -> Vec<(String, usize)> {
         *counts.entry(w).or_insert(0) += 1;
     }
     let mut pairs: Vec<(String, usize)> = counts.into_iter().collect();
-    pairs.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    pairs.sort_by(|a, b| b.1.cmp(&a.1));
     pairs.truncate(n);
     pairs
+}
+
+/// Keeps only words that are at least `min_len` characters long.
+pub fn filter_min_len(words: Vec<(String, usize)>, min_len: usize) -> Vec<(String, usize)> {
+    words.into_iter().filter(|(w, _)| w.len() > min_len).collect()
+}
+
+/// Renders word counts as a JSON array of `{"word": ..., "count": ...}` objects.
+pub fn to_json(pairs: &[(String, usize)]) -> String {
+    let items: Vec<String> = pairs
+        .iter()
+        .map(|(w, c)| format!("{{\"word\": \"{w}\", \"count\": {c}}}"))
+        .collect();
+    format!("[{}]", items.join(", "))
 }
 
 #[cfg(test)]
@@ -69,6 +83,18 @@ mod tests {
     #[test]
     fn top_words_handles_n_larger_than_vocab() {
         assert_eq!(top_words("a", 10).len(), 1);
+    }
+
+    #[test]
+    fn filters_short_words() {
+        let pairs = vec![("a".to_string(), 1), ("hello".to_string(), 2)];
+        assert_eq!(filter_min_len(pairs, 3), vec![("hello".to_string(), 2)]);
+    }
+
+    #[test]
+    fn renders_json() {
+        let pairs = vec![("hi".to_string(), 2)];
+        assert_eq!(to_json(&pairs), r#"[{"word": "hi", "count": 2}]"#);
     }
 
     #[test]
